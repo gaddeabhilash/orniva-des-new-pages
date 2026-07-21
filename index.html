@@ -16,29 +16,22 @@
   <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
 
   <!-- ── Preload the LCP hero image (mobile-first, 800w) ── -->
-  <link
-    rel="preload"
-    as="image"
+  <link rel="preload" as="image"
     href="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
     imagesrcset="
       https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80 800w,
       https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80 1600w,
       https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80 2560w
-    "
-    imagesizes="100vw"
-    fetchpriority="high"
-  />
+    " imagesizes="100vw" fetchpriority="high" />
 
   <!-- ── Non-blocking Google Fonts (Inter + Playfair Display only — Outfit/Dancing Script removed) ── -->
-  <link
-    rel="stylesheet"
+  <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
-    media="print"
-    onload="this.media='all'"
-  />
+    media="print" onload="this.media='all'" />
   <!-- Noscript fallback for fonts -->
   <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" />
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" />
   </noscript>
 
   <title>Orniva Design Studio | Luxury Interiors</title>
@@ -89,18 +82,29 @@
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
-  
+
   <!--Start of Tawk.to Script-->
   <script type="text/javascript">
-  var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
-  (function(){
-  var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
-  s1.async=true;
-  s1.src='https://embed.tawk.to/6a229ba2a7b9da1c34630b46/1jqdqk4ki';
-  s1.charset='UTF-8';
-  s1.setAttribute('crossorigin','*');
-  s0.parentNode.insertBefore(s1,s0);
-  })();
+    // SET THIS TO 'false' TO DISABLE THE CHATBOT
+    var ENABLE_CHATBOT = true;
+
+    if (ENABLE_CHATBOT) {
+      var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
+
+      // Hide the default Tawk widget so we can use our custom draggable React button
+      Tawk_API.onLoad = function () {
+        window.Tawk_API.hideWidget();
+      };
+
+      (function () {
+        var s1 = document.createElement("script"), s0 = document.getElementsByTagName("script")[0];
+        s1.async = true;
+        s1.src = 'https://embed.tawk.to/6a229ba2a7b9da1c34630b46/1jqdqk4ki';
+        s1.charset = 'UTF-8';
+        s1.setAttribute('crossorigin', '*');
+        s0.parentNode.insertBefore(s1, s0);
+      })();
+    }
   </script>
   <!--End of Tawk.to Script-->
 </body>

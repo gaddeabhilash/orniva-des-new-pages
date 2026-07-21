@@ -322,10 +322,10 @@ const Home = () => {
               Book Design Session
             </a>
             <Link
-              to="/projects"
+              to="/explore-designs"
               className="inline-block px-8 py-3 bg-transparent border border-white/40 text-white text-[15px] font-semibold rounded-full hover:bg-white hover:text-primary hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 text-center w-full min-[500px]:w-auto"
             >
-              View Projects
+              Explore Designs
             </Link>
           </motion.div>
         </motion.div>
@@ -381,10 +381,10 @@ const Home = () => {
       {/* 5. Why Us */}
       <section className="py-24 bg-gradient-dark">
         <div className="container mx-auto px-4 md:px-8">
-          <div className="flex flex-col lg:flex-row gap-16 items-center">
-            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="w-full lg:w-1/2">
+          <div className="flex flex-col lg:flex-row gap-16 items-stretch">
+            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="w-full lg:w-1/2 flex flex-col justify-between">
               <h2 className="text-4xl md:text-5xl font-heading font-bold text-[#111] mb-8 leading-tight">Built for clients who value clarity and craft.</h2>
-              <div className="bg-white p-8 rounded-2xl shadow-sm border border-black/[0.06] mb-8 inline-block">
+              <div className="bg-white p-8 rounded-2xl shadow-sm border border-black/[0.06] mt-auto inline-block">
                 <h4 className="text-accent font-bold uppercase tracking-wider text-sm mb-2">Exclusive Offer</h4>
                 <p className="text-[#111] font-heading font-bold text-2xl">Only 10 slots left - Free 3D Design Consultation for the first 10 clients.</p>
               </div>
