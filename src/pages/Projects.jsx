@@ -2,21 +2,38 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useSanityData } from '../hooks/useSanityData';
+import { PROJECTS_LIST_QUERY, PROJECTS_PAGE_QUERY } from '../lib/queries';
+import { resolveImageUrl } from '../lib/sanity';
 
-const projects = [
-  { id: 1, title: 'Mr. Abhi - Vidyanagar', cat: 'Residential', img: 'https://res.cloudinary.com/dbmvjtbqk/image/upload/v1779111279/imresizer-2_rwnmyw.jpg' },
-  { id: 4, title: 'Premium Modular Kitchen', cat: 'Residential', img: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { id: 5, title: 'Master Bedroom Suite', cat: 'Residential', img: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { id: 6, title: 'Children\'s Bedroom Design', cat: 'Residential', img: 'https://images.unsplash.com/photo-1505693314120-0d443867891c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { id: 7, title: 'Ergonomic Study Unit', cat: 'Residential', img: 'https://images.unsplash.com/photo-1512290923902-8a9f81dc2069?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { id: 8, title: 'Pooja Unit Detailing', cat: 'Residential', img: 'https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-  { id: 10, title: 'Luxury Living Area', cat: 'Residential', img: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80' },
-];
-
-const categories = ['All', 'Residential'];
+const FALLBACK_PAGE = {
+  seo: {
+    title: 'Our Portfolio | Orniva Design Studio',
+    description: 'Explore our diverse collection of interior design projects, showcasing our commitment to excellence and innovative spatial solutions.',
+  },
+  headerTitle: 'Our Portfolio',
+  headerDescription: 'Explore our diverse collection of interior design projects, showcasing our commitment to excellence and innovative spatial solutions.',
+};
 
 const Projects = () => {
   const [activeCat, setActiveCat] = useState('All');
+  const pageData = useSanityData(PROJECTS_PAGE_QUERY, FALLBACK_PAGE);
+  const rawProjects = useSanityData(PROJECTS_LIST_QUERY, []);
+
+  const projects = (Array.isArray(rawProjects) ? rawProjects : []).map((p) => ({
+    ...p,
+    id: p.id || p._id,
+    imgUrl: resolveImageUrl(p.heroImg),
+  }));
+
+  const derivedCategories = ['All', ...Array.from(new Set(projects.map(p => p.cat).filter(Boolean)))];
+  const categories = pageData !== FALLBACK_PAGE && pageData?.categories?.length
+    ? pageData.categories
+    : derivedCategories;
+  const seoTitle = pageData?.seo?.title || FALLBACK_PAGE.seo.title;
+  const seoDesc = pageData?.seo?.description || FALLBACK_PAGE.seo.description;
+  const headerTitle = pageData?.headerTitle || FALLBACK_PAGE.headerTitle;
+  const headerDescription = pageData?.headerDescription || FALLBACK_PAGE.headerDescription;
 
   const filteredProjects = activeCat === 'All'
     ? projects
@@ -25,16 +42,16 @@ const Projects = () => {
   return (
     <div className="pt-32 pb-24 min-h-screen bg-white">
       <Helmet>
-        <title>Our Portfolio | Orniva Design Studio</title>
-        <meta name="description" content="Explore our diverse collection of interior design projects, showcasing our commitment to excellence and innovative spatial solutions." />
+        <title>{seoTitle}</title>
+        <meta name="description" content={seoDesc} />
       </Helmet>
       <div className="container mx-auto px-4 md:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
           className="text-center mb-16 max-w-3xl mx-auto"
         >
-          <h1 className="text-5xl md:text-6xl font-heading font-bold text-primary mb-6">Our Portfolio</h1>
-          <p className="text-xl text-neutral-500">Explore our diverse collection of interior design projects, showcasing our commitment to excellence and innovative spatial solutions.</p>
+          <h1 className="text-5xl md:text-6xl font-heading font-bold text-primary mb-6">{headerTitle}</h1>
+          <p className="text-xl text-neutral-500">{headerDescription}</p>
         </motion.div>
 
         {/* Filter */}
@@ -66,16 +83,17 @@ const Projects = () => {
               className="group"
             >
               <Link to={`/projects/${project.id}`}>
-                <div className="relative overflow-hidden rounded-2xl aspect-[4/5] mb-4">
+                <div className="relative overflow-hidden rounded-2xl aspect-[4/5] mb-4 bg-neutral-100">
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors duration-500 z-10 flex flex-col justify-end p-6 opacity-0 group-hover:opacity-100">
                     <span className="text-white bg-accent/90 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold self-start mb-3">View Project</span>
                   </div>
-                  <img
-                    src={project.img}
-                    alt={project.title}
-                    className={`w-full h-full object-cover transform transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] ${project.id === 1 ? 'scale-[1.4] object-top group-hover:scale-[1.5]' : 'scale-100 group-hover:scale-[1.04]'
-                      }`}
-                  />
+                  {project.imgUrl && (
+                    <img
+                      src={project.imgUrl}
+                      alt={project.title}
+                      className="w-full h-full object-cover transform transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)] scale-100 group-hover:scale-[1.04]"
+                    />
+                  )}
                 </div>
                 <span className="text-xs font-medium text-neutral-400 tracking-wider uppercase mb-1 block">{project.cat}</span>
                 <h3 className="text-xl font-heading font-semibold text-primary">{project.title}</h3>

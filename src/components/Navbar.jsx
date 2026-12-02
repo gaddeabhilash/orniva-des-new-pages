@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { useSanityData } from '../hooks/useSanityData';
+import { SITE_SETTINGS_QUERY } from '../lib/queries';
+import { SITE_SETTINGS_FALLBACK } from '../lib/fallbacks';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -33,13 +36,10 @@ const Navbar = () => {
     }
   }, [isMobileMenuOpen]);
 
-  const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Projects', path: '/projects' },
-    { name: 'Services', path: '/services' },
-    { name: 'About', path: '/about' },
-    { name: 'Calculator', path: '/calculator' },
-  ];
+  const siteSettings = useSanityData(SITE_SETTINGS_QUERY, SITE_SETTINGS_FALLBACK);
+  const brandName = siteSettings?.brandName || SITE_SETTINGS_FALLBACK.brandName;
+  const navLinks = siteSettings?.navLinks?.length ? siteSettings.navLinks : SITE_SETTINGS_FALLBACK.navLinks;
+  const navCtaText = siteSettings?.navCtaText || SITE_SETTINGS_FALLBACK.navCtaText;
 
   const isHome = location.pathname === '/';
   const isProjectDetail = location.pathname.startsWith('/projects/');
@@ -60,7 +60,7 @@ const Navbar = () => {
           className={`flex items-baseline gap-2 text-2xl md:text-3xl font-heading font-bold tracking-tight z-50 transition-colors duration-300 ${useWhiteText ? 'text-white hover:text-accent' : 'text-primary hover:text-accent'
             }`}
         >
-          <span>Orniva</span>
+          <span>{brandName}</span>
         </Link>
 
         {/* Desktop Nav */}
@@ -90,7 +90,7 @@ const Navbar = () => {
                 : 'bg-primary text-white hover:bg-neutral-800'
               }`}
           >
-            Get Quote
+            {navCtaText}
           </Link>
         </nav>
 
@@ -141,7 +141,7 @@ const Navbar = () => {
                 to="/contact"
                 className="px-8 py-2.5 rounded-full text-base font-semibold transition-all duration-300 bg-primary text-white hover:bg-neutral-800"
               >
-                Get Quote
+                {navCtaText}
               </Link>
             </li>
           </ul>

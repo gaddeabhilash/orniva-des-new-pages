@@ -3,6 +3,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, Phone, Mail, Loader2, CheckCircle, ChevronDown } from 'lucide-react';
 import { FaInstagram } from 'react-icons/fa';
 import { supabase } from '../lib/supabase';
+import { useSanityData } from '../hooks/useSanityData';
+import { CONTACT_PAGE_QUERY, SITE_SETTINGS_QUERY } from '../lib/queries';
+import { SITE_SETTINGS_FALLBACK } from '../lib/fallbacks';
+
+const FALLBACK_CONTACT_PAGE = {
+  heading: 'Get in touch',
+  description: 'If you have any questions regarding our Services or need help, please fill out the form here. We do our best to respond within 1 business day.',
+  ctaText: 'Book a Free Consultation',
+  projectTypes: [
+    { value: 'residential', label: 'Residential Interior' },
+    { value: 'commercial', label: 'Commercial Space' },
+    { value: 'renovation', label: 'Renovation' },
+  ],
+};
 
 const Contact = () => {
   const [formData, setFormData] = useState({ name: '', phone: '', project_type: '', message: '' });
@@ -11,6 +25,13 @@ const Contact = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [focusedField, setFocusedField] = useState(null);
   const [isSelectOpen, setIsSelectOpen] = useState(false);
+
+  const pageData = useSanityData(CONTACT_PAGE_QUERY, FALLBACK_CONTACT_PAGE);
+  const siteSettings = useSanityData(SITE_SETTINGS_QUERY, SITE_SETTINGS_FALLBACK);
+  const contactInfo = { ...SITE_SETTINGS_FALLBACK.contactInfo, ...(siteSettings?.contactInfo || {}) };
+  const socialLinks = { ...SITE_SETTINGS_FALLBACK.socialLinks, ...(siteSettings?.socialLinks || {}) };
+  const calBookingUrl = siteSettings?.calBookingUrl || SITE_SETTINGS_FALLBACK.calBookingUrl;
+  const projectTypes = pageData?.projectTypes?.length ? pageData.projectTypes : FALLBACK_CONTACT_PAGE.projectTypes;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -69,9 +90,9 @@ const Contact = () => {
           {/* Left Column: Info */}
           <div className="w-full md:w-1/2 p-6 md:p-10 lg:p-12 flex flex-col justify-between">
             <div>
-              <h1 className="text-4xl lg:text-5xl font-bold mb-3 text-[#111] font-sans tracking-tight">Get in touch</h1>
+              <h1 className="text-4xl lg:text-5xl font-bold mb-3 text-[#111] font-sans tracking-tight">{pageData?.heading || FALLBACK_CONTACT_PAGE.heading}</h1>
               <p className="text-neutral-600 leading-relaxed mb-8 text-[15px] max-w-md">
-                If you have any questions regarding our Services or need help, please fill out the form here. We do our best to respond within 1 business day.
+                {pageData?.description || FALLBACK_CONTACT_PAGE.description}
               </p>
 
               <div className="flex flex-col gap-6">
@@ -82,8 +103,8 @@ const Contact = () => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-[#111] text-[15px] mb-0.5">Email</h4>
-                    <a href="mailto:ornivadesignstudio@gmail.com" className="text-neutral-600 text-sm hover:text-primary transition-colors break-words max-w-full block">
-                      ornivadesignstudio@gmail.com
+                    <a href={`mailto:${contactInfo.email}`} className="text-neutral-600 text-sm hover:text-primary transition-colors break-words max-w-full block">
+                      {contactInfo.email}
                     </a>
                   </div>
                 </div>
@@ -95,8 +116,8 @@ const Contact = () => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-[#111] text-[15px] mb-0.5">Phone</h4>
-                    <a href="tel:9398801834" className="text-neutral-600 text-sm hover:text-primary transition-colors">
-                      +91 93988 01834
+                    <a href={`tel:${contactInfo.phone}`} className="text-neutral-600 text-sm hover:text-primary transition-colors">
+                      {contactInfo.phoneDisplay}
                     </a>
                   </div>
                 </div>
@@ -109,7 +130,7 @@ const Contact = () => {
                   <div>
                     <h4 className="font-semibold text-[#111] text-[15px] mb-0.5">Address</h4>
                     <p className="text-neutral-600 text-sm">
-                      Hyderabad, Telangana
+                      {contactInfo.address}
                     </p>
                   </div>
                 </div>
@@ -121,8 +142,8 @@ const Contact = () => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-[#111] text-[15px] mb-0.5">Instagram</h4>
-                    <a href="https://www.instagram.com/orniva.design_studio/" target="_blank" rel="noreferrer" className="text-neutral-600 text-sm hover:text-primary transition-colors">
-                      @orniva.design_studio
+                    <a href={socialLinks.instagram} target="_blank" rel="noreferrer" className="text-neutral-600 text-sm hover:text-primary transition-colors">
+                      {socialLinks.instagramHandle}
                     </a>
                   </div>
               </div>
@@ -132,12 +153,12 @@ const Contact = () => {
             {/* Booking Button pushed to bottom */}
             <div className="pt-6 mt-auto">
               <a 
-                href="https://cal.com/orniva-design-studio/30min" 
+                href={calBookingUrl} 
                 target="_blank" 
                 rel="noreferrer" 
                 className="inline-flex items-center justify-center w-full px-8 py-3.5 bg-accent hover:bg-primary text-primary hover:text-white text-[15px] font-bold rounded-lg transition-all duration-300 shadow-lg shadow-accent/15 hover:scale-[1.01] active:scale-[0.99]"
               >
-                Book a Free Consultation
+                {pageData?.ctaText || FALLBACK_CONTACT_PAGE.ctaText}
               </a>
             </div>
 
@@ -205,11 +226,7 @@ const Contact = () => {
                           exit={{ opacity: 0, y: -10 }}
                           className="absolute z-50 w-full mt-2 bg-white border border-black/[0.1] rounded-lg overflow-hidden shadow-xl"
                         >
-                          {[
-                            { value: 'residential', label: 'Residential Interior' },
-                            { value: 'commercial', label: 'Commercial Space' },
-                            { value: 'renovation', label: 'Renovation' }
-                          ].map((option) => (
+                          {projectTypes.map((option) => (
                             <div 
                               key={option.value}
                               onClick={() => {

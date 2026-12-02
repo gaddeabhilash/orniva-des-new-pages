@@ -3,6 +3,9 @@ import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-mo
 import { Helmet } from 'react-helmet-async';
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSanityData } from '../hooks/useSanityData';
+import { EXPLORE_DESIGNS_QUERY } from '../lib/queries';
+import { resolveImageUrl } from '../lib/sanity';
 
 const wrap = (min, max, v) => {
   const rangeSize = max - min;
@@ -10,7 +13,7 @@ const wrap = (min, max, v) => {
 };
 
 // 16 Projects for a 4x4 grid
-const projects = [
+const FALLBACK_DESIGNS = [
   { id: 1, title: 'Modern Minimalist Villa', image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', description: 'Clean lines and open spaces create a sanctuary of calm.' },
   { id: 2, title: 'Urban Loft Studio', image: 'https://images.unsplash.com/photo-1600607686527-6fb886090705?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', description: 'Industrial aesthetics blended with warm, luxurious textures.' },
   { id: 3, title: 'Serene Bedroom Retreat', image: 'https://images.unsplash.com/photo-1540518614846-7eded433c457?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', description: 'A perfectly balanced sleep environment focused on comfort.' },
@@ -88,6 +91,11 @@ const ExploreDesigns = () => {
   const [selectedProject, setSelectedProject] = useState(null);
   const [dims, setDims] = useState({ w: 0, h: 0 });
   const containerRef = useRef(null);
+  const rawDesigns = useSanityData(EXPLORE_DESIGNS_QUERY, FALLBACK_DESIGNS);
+  const projects = (rawDesigns?.length ? rawDesigns : FALLBACK_DESIGNS).map((d) => ({
+    ...d,
+    image: typeof d.image === 'string' ? d.image : resolveImageUrl(d.image, d.imageUrl || ''),
+  }));
 
   // Motion values to track the global dragging offset
   const dragX = useMotionValue(0);

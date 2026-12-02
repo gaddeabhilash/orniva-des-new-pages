@@ -6,6 +6,9 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import { FaWhatsapp } from 'react-icons/fa';
 import { motion } from 'framer-motion';
+import { useSanityData } from './hooks/useSanityData';
+import { SITE_SETTINGS_QUERY } from './lib/queries';
+import { SITE_SETTINGS_FALLBACK } from './lib/fallbacks';
 
 // ── Eagerly load Home (landing page — must be instant) ──
 import Home from './pages/Home';
@@ -18,6 +21,7 @@ const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const CostCalculator = lazy(() => import('./pages/CostCalculator'));
 const ExploreDesigns = lazy(() => import('./pages/ExploreDesigns'));
+const StudioPage = lazy(() => import('./pages/StudioPage'));
 
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -45,10 +49,14 @@ function ScrollToTop() {
 function AppContent() {
   const { pathname } = useLocation();
   const isExplorePage = pathname === '/explore-designs';
+  const isStudioPage = pathname.startsWith('/studio');
+  const hideChrome = isExplorePage || isStudioPage;
+  const siteSettings = useSanityData(SITE_SETTINGS_QUERY, SITE_SETTINGS_FALLBACK);
+  const whatsappUrl = siteSettings?.whatsappUrl || SITE_SETTINGS_FALLBACK.whatsappUrl;
 
   return (
     <div className={`flex flex-col min-h-screen ${isExplorePage ? 'bg-[#e5e5e5]' : 'bg-secondary/30'}`}>
-      {!isExplorePage && <Navbar />}
+      {!hideChrome && <Navbar />}
       <main className="flex-grow">
         <Suspense fallback={<PageLoader />}>
           <Routes>
@@ -60,15 +68,16 @@ function AppContent() {
             <Route path="/contact" element={<Contact />} />
             <Route path="/calculator" element={<CostCalculator />} />
             <Route path="/explore-designs" element={<ExploreDesigns />} />
+            <Route path="/studio/*" element={<StudioPage />} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
-      {!isExplorePage && <Footer />}
+      {!hideChrome && <Footer />}
 
       {/* Floating Contact Buttons (Independently Draggable) */}
-      {!isExplorePage && (
+      {!hideChrome && (
         <>
           {/* Floating WhatsApp Button */}
           <motion.div
@@ -78,7 +87,7 @@ function AppContent() {
             style={{ touchAction: 'none' }}
           >
             <a
-              href="https://wa.me/919398801834?text=Hello"
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with Orniva Design Studio on WhatsApp"

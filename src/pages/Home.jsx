@@ -6,6 +6,12 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import { WebGLShader } from '@/components/ui/web-gl-shader';
+import { useSanityData } from '../hooks/useSanityData';
+import { HOME_PAGE_QUERY, SITE_SETTINGS_QUERY } from '../lib/queries';
+import { SITE_SETTINGS_FALLBACK } from '../lib/fallbacks';
+import { resolveImageUrl } from '../lib/sanity';
+
+const STEP_ICONS = { MessageSquare, Layers, Palette, Hammer, Sparkles };
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -21,10 +27,136 @@ const staggerContainer = {
 };
 
 // You can change the names of your collaborators/brands here whenever you want
-const collaborators = [
-  "Architects Hub", "supabase", "GitHub", "OpenAI",
-  "TURSO", "clerk", "Claude", "Vercel"
-];
+const FALLBACK_HOME = {
+  seo: {
+    title: 'Orniva Design Studio | End to end Interiors',
+    description: 'Orniva Design Studio offers premium, bespoke interior design services for residential and commercial spaces in Hyderabad.',
+  },
+  hero: {
+    headlineLine1: 'Designing Timeless Spaces',
+    headlineLine2: 'Crafted Around Your Lifestyle',
+    description: 'Founder-led interior design studio creating elegant homes and inspiring workspaces through thoughtful design and turnkey execution.',
+    primaryCtaText: 'Book Design Session',
+    secondaryCtaText: 'Explore Designs',
+    backgroundImageUrl: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80',
+    backgroundAlt: 'Orniva luxury interior design — elegant living room with warm lighting',
+  },
+  expertise: {
+    eyebrow: 'What we do',
+    headingLine1: 'Complete turnkey interior solutions',
+    headingLine2: 'from concept and design to final execution.',
+    items: [
+      { title: 'Residential interiors', desc: 'Warm, functional homes planned around your routines, storage, light, and finishes.' },
+      { title: 'Commercial spaces', desc: 'Workplaces, studios, salons, and retail spaces shaped for flow and brand presence.' },
+      { title: 'Furniture and decor', desc: 'Custom furniture, material palettes, soft furnishings, and styling details.' },
+      { title: 'Space planning', desc: 'Layouts, zoning, 3D views, and detail-ready plans before work begins on site.' },
+    ],
+  },
+  whyUs: {
+    heading: 'Built for clients who value clarity and craft.',
+    offerLabel: 'Exclusive Offer',
+    offerText: 'Only 10 slots left - Free 3D Design Consultation for the first 10 clients.',
+    props: [
+      { title: 'Personalized Attention', desc: 'Direct collaboration with the founder for a tailored design process.' },
+      { title: 'Affordable Startup Pricing', desc: 'Transparent packages and lower overhead for premium interiors.' },
+      { title: 'Direct Communication', desc: 'Fast WhatsApp access for efficient decision-making.' },
+      { title: 'Flexible Design Options', desc: 'Choices ranging from concept-only to full execution support.' },
+    ],
+  },
+  promises: {
+    heading: 'Orniva Promises!',
+    ctaText: 'Get a Free Quote',
+    items: [
+      { title: 'On-Time Delivery', desc: 'We map out a strict milestone timeline before we begin. Your move-in date is locked, and we honor it with zero delays.' },
+      { title: '10+ Years Warranty', desc: 'We use premium marine-grade plywood and high-density boards, ensuring durability. All our core materials come with a decade-long warranty.' },
+      { title: 'No Hidden Costs', desc: 'Our estimates are comprehensive and fully transparent. What you see on the final BOQ is exactly what you pay. No sudden surprises.' },
+      { title: 'Free 3D Design', desc: 'Visualize your entire space before a single hammer swings. Photorealistic renders are included in your package at no extra cost.' },
+    ],
+    images: [
+      { imageUrl: 'https://images.unsplash.com/photo-1600210491369-e753d80a41f3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', alt: 'Modern contemporary living room interior design by Orniva' },
+      { imageUrl: 'https://images.unsplash.com/photo-1600607686527-6fb886090705?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80', alt: 'Elegant pooja unit interior design with warm ambient lighting' },
+      { imageUrl: 'https://images.unsplash.com/photo-1540518614846-7eded433c457?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80', alt: 'Luxury bedroom interior design with premium materials by Orniva' },
+    ],
+  },
+  process: {
+    eyebrow: 'How we work',
+    headingLine1: 'A simple five-step journey',
+    headingLine2: 'to your new space.',
+    steps: [
+      { title: 'Consultation', desc: 'Understanding your lifestyle, requirements, space potential, and vision.', iconName: 'MessageSquare' },
+      { title: 'Concept Development', desc: 'Crafting layout options, mood boards, and overall design direction.', iconName: 'Layers' },
+      { title: 'Material Selection', desc: 'Choosing finishes, textures, lighting fixtures, hardware, and color schemes.', iconName: 'Palette' },
+      { title: 'Execution', desc: 'Turnkey site implementation, carpentry, electrical work, and quality audits.', iconName: 'Hammer' },
+      { title: 'Final Styling', desc: 'Placing custom furniture, decor items, and perfect handover touches.', iconName: 'Sparkles' },
+    ],
+  },
+  clientPortal: {
+    badge: 'Client Experience',
+    heading: 'No Waiting.',
+    description: 'From first concept to final handover — every milestone of your project is tracked, documented, and accessible live. Zero chasing, zero guessing.',
+    features: [
+      { title: 'Live Milestone Tracking', desc: 'Follow every phase from electrical to cabinetry in real time.' },
+      { title: 'Instant Design Access', desc: 'View floor plans, 3D renders, and material boards anytime.' },
+      { title: 'Direct Designer Access', desc: 'WhatsApp updates and weekly video walkthroughs — no middlemen.' },
+    ],
+    ctaText: 'View Your Progress Live',
+    currentProjectTitle: 'Jubilee Hills Villa',
+    progressPercent: 80,
+    milestoneLabel: 'Milestone: Carpentry & Custom Fixtures',
+    milestoneStatus: 'In Progress',
+    renderImageUrl: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+    renderAlt: 'Jubilee Hills Living Room Render',
+  },
+  philosophy: {
+    badge: 'Philosophy',
+    headingLine1: 'What we',
+    headingLine2: 'believe in.',
+    description: 'We believe spaces have a profound effect on our wellbeing, relationships, and routines. Every project is an opportunity to craft a sanctuary that feels both inspiring and deeply functional.',
+    items: [
+      { num: '01', title: 'Craftsmanship', desc: 'Quality, precision, and creativity are at the core of everything we build. We source exquisite materials and partner with highly skilled artisans to deliver details that endure.' },
+      { num: '02', title: 'Collaboration', desc: 'Turning concepts into meaningful spatial experiences requires listening and shared vision. We co-create with you, ensuring your stories and daily habits shape every corner.' },
+      { num: '03', title: 'Sustainability', desc: 'Using materials and methods that inspire longevity and reduce the environmental footprint. We design with future relevance in mind, selecting products built to stand the test of time.' },
+    ],
+  },
+  collaborators: [
+    'Architects Hub', 'supabase', 'GitHub', 'OpenAI',
+    'TURSO', 'clerk', 'Claude', 'Vercel',
+  ],
+  contactSection: {
+    eyebrow: 'Start a Project',
+    heading: 'Ready to transform your space?',
+    description: 'Tell us what you are dreaming of. We will reply within 24 hours with next steps and a rough estimate.',
+    projectTypes: [
+      { value: 'residential', label: 'Residential Interior' },
+      { value: 'commercial', label: 'Commercial Space' },
+      { value: 'renovation', label: 'Renovation' },
+    ],
+  },
+  faq: {
+    badge: 'FAQ',
+    headingLine1: 'Answers before',
+    headingLine2: 'we begin.',
+    description: 'Everything you need to know about working with Orniva.',
+    items: [
+      { q: 'What types of projects does Orniva take on?', a: 'We work across high-end residential interiors — apartments, villas, penthouses, and duplexes — as well as curated commercial spaces like boutique offices, salons, and retail environments. Every project, regardless of size, receives the same founder-led attention and craft-first approach.' },
+      { q: 'Can you redesign just one room or a specific area?', a: 'Absolutely. We offer focused single-room packages for spaces like master bedrooms, living rooms, or kitchens, as well as full-home transformations. Our process adapts to your scope — you only pay for what you actually need.' },
+      { q: 'How long does a typical interior project take?', a: 'Timelines vary with scope. A single room concept and 3D design typically takes 2–3 weeks. A full home execution — from concept to handover — generally spans 3 to 5 months, depending on custom material sourcing and site conditions. We provide a clear milestone schedule before work begins.' },
+      { q: 'Will I see the design before anything is built or purchased?', a: 'Yes, always. Concept development, mood boards, and photorealistic 3D views are delivered and approved by you before a single rupee is spent on execution. We believe you should be completely confident in the vision before committing to it.' },
+      { q: 'How does Orniva handle material and vendor sourcing?', a: "We manage the entire supply chain — from sourcing premium finishes, marble slabs, veneers, and lighting to coordinating with trusted local contractors and craftsmen. You don't deal with vendors. We do. This keeps quality consistent and timelines tight." },
+      { q: 'What does the pricing structure look like?', a: 'We offer transparent, package-based pricing rather than vague per-sqft estimates. Packages cover design-only, design + material guidance, and full turnkey execution. Exact costs are shared after the initial consultation once we understand your space and scope clearly.' },
+      { q: 'How do I get started with Orniva?', a: "Simply fill out the inquiry form below or reach out via WhatsApp. We'll schedule a free 30-minute consultation to understand your space, lifestyle, and vision — with zero obligation to proceed." },
+    ],
+    ctaPrompt: "Still have questions? We're happy to help.",
+    ctaText: 'Book a Free Consultation',
+  },
+  shaderSection: {
+    heading: 'Design is Everything',
+    description: 'Unleashing creativity through bold visuals, seamless execution, and limitless possibilities.',
+    ctaText: 'Contact Us',
+  },
+};
+
+const collaborators = FALLBACK_HOME.collaborators;
 
 
 const FAQItem = ({ question, answer, index }) => {
@@ -167,6 +299,41 @@ const Home = () => {
   const [formData, setFormData] = useState({ name: '', phone: '', project_type: '' });
   const { scrollY } = useScroll();
 
+  const homeData = useSanityData(HOME_PAGE_QUERY, FALLBACK_HOME);
+  const siteSettings = useSanityData(SITE_SETTINGS_QUERY, SITE_SETTINGS_FALLBACK);
+
+  const seo = { ...FALLBACK_HOME.seo, ...(homeData?.seo || {}) };
+  const hero = { ...FALLBACK_HOME.hero, ...(homeData?.hero || {}) };
+  const heroBgUrl = resolveImageUrl(hero.backgroundImage, hero.backgroundImageUrl || FALLBACK_HOME.hero.backgroundImageUrl);
+  const expertise = { ...FALLBACK_HOME.expertise, ...(homeData?.expertise || {}) };
+  const expertiseItems = expertise.items?.length ? expertise.items : FALLBACK_HOME.expertise.items;
+  const whyUs = { ...FALLBACK_HOME.whyUs, ...(homeData?.whyUs || {}) };
+  const whyUsProps = whyUs.props?.length ? whyUs.props : FALLBACK_HOME.whyUs.props;
+  const promises = { ...FALLBACK_HOME.promises, ...(homeData?.promises || {}) };
+  const promiseItems = promises.items?.length ? promises.items : FALLBACK_HOME.promises.items;
+  const promiseImages = (promises.images?.length ? promises.images : FALLBACK_HOME.promises.images).map((img, i) => ({
+    src: resolveImageUrl(img?.image, img?.imageUrl || FALLBACK_HOME.promises.images[i % FALLBACK_HOME.promises.images.length].imageUrl),
+    alt: img?.alt || FALLBACK_HOME.promises.images[i % FALLBACK_HOME.promises.images.length].alt,
+  }));
+  const processData = { ...FALLBACK_HOME.process, ...(homeData?.process || {}) };
+  const processSteps = (processData.steps?.length ? processData.steps : FALLBACK_HOME.process.steps).map((s, i) => ({
+    ...s,
+    icon: STEP_ICONS[s.iconName] || STEPS[i % STEPS.length].icon,
+  }));
+  const clientPortal = { ...FALLBACK_HOME.clientPortal, ...(homeData?.clientPortal || {}) };
+  const portalFeatures = clientPortal.features?.length ? clientPortal.features : FALLBACK_HOME.clientPortal.features;
+  const portalRenderUrl = resolveImageUrl(clientPortal.renderImage, clientPortal.renderImageUrl || FALLBACK_HOME.clientPortal.renderImageUrl);
+  const philosophy = { ...FALLBACK_HOME.philosophy, ...(homeData?.philosophy || {}) };
+  const philosophyItems = philosophy.items?.length ? philosophy.items : FALLBACK_HOME.philosophy.items;
+  const activeCollaborators = homeData?.collaborators?.length ? homeData.collaborators : collaborators;
+  const contactSection = { ...FALLBACK_HOME.contactSection, ...(homeData?.contactSection || {}) };
+  const projectTypes = contactSection.projectTypes?.length ? contactSection.projectTypes : FALLBACK_HOME.contactSection.projectTypes;
+  const faq = { ...FALLBACK_HOME.faq, ...(homeData?.faq || {}) };
+  const faqItems = faq.items?.length ? faq.items : FALLBACK_HOME.faq.items;
+  const shaderSection = { ...FALLBACK_HOME.shaderSection, ...(homeData?.shaderSection || {}) };
+  const calBookingUrl = siteSettings?.calBookingUrl || SITE_SETTINGS_FALLBACK.calBookingUrl;
+  const clientPortalUrl = siteSettings?.clientPortalUrl || SITE_SETTINGS_FALLBACK.clientPortalUrl;
+
   // High-end real-time scroll parallax for the background image
   const yBg = useTransform(scrollY, [0, 800], [0, 180]);
   const scaleBg = useTransform(scrollY, [0, 800], [1.03, 1.15]);
@@ -220,8 +387,8 @@ const Home = () => {
   return (
     <div className="bg-white">
       <Helmet>
-        <title>Orniva Design Studio | End to end Interiors</title>
-        <meta name="description" content="Orniva Design Studio offers premium, bespoke interior design services for residential and commercial spaces in Hyderabad." />
+        <title>{seo.title}</title>
+        <meta name="description" content={seo.description} />
       </Helmet>
 
       {/* 2. Hero Section — ELORIA-Style Moody Luxury */}
@@ -240,14 +407,14 @@ const Home = () => {
             style={{ y: yBg, scale: scaleBg }}
           >
             <img
-              src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80"
-              srcSet="
+              src={heroBgUrl}
+              srcSet={heroBgUrl.includes('unsplash.com') ? `
                 https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80 800w,
                 https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80 1600w,
                 https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2560&q=80 2560w
-              "
+              ` : undefined}
               sizes="100vw"
-              alt="Orniva luxury interior design — elegant living room with warm lighting"
+              alt={hero.backgroundAlt}
               className="w-full h-full object-cover origin-center"
               fetchPriority="high"
               loading="eager"
@@ -281,7 +448,7 @@ const Home = () => {
                 className="font-heading text-white leading-tight tracking-tight text-left"
                 style={{ fontSize: 'clamp(2.2rem, 5vw, 4.5rem)', fontWeight: 400 }}
               >
-                Designing Timeless Spaces
+                {hero.headlineLine1}
               </motion.h1>
             </div>
             <div className="overflow-hidden h-auto mb-6 flex items-center justify-start w-full">
@@ -292,7 +459,7 @@ const Home = () => {
                 className="font-heading text-white leading-tight tracking-tight text-left"
                 style={{ fontSize: 'clamp(2.2rem, 5vw, 4.5rem)', fontWeight: 400 }}
               >
-                Crafted Around Your Lifestyle
+                {hero.headlineLine2}
               </motion.p>
             </div>
           </div>
@@ -304,7 +471,7 @@ const Home = () => {
             transition={{ duration: 1.0, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
             className="text-white/70 text-xs sm:text-sm md:text-base font-light leading-relaxed max-w-sm sm:max-w-xl mb-8 sm:mb-10 tracking-wide text-left"
           >
-            Founder-led interior design studio creating elegant homes and inspiring workspaces through thoughtful design and turnkey execution.
+            {hero.description}
           </motion.p>
 
           <motion.div
@@ -314,18 +481,18 @@ const Home = () => {
             className="flex flex-col min-[500px]:flex-row gap-4 items-center w-full min-[500px]:w-auto"
           >
             <a
-              href="https://cal.com/orniva-design-studio/30min"
+              href={calBookingUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-block px-8 py-3 bg-white text-primary text-[15px] font-semibold rounded-full hover:bg-accent hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-lg text-center w-full min-[500px]:w-auto"
             >
-              Book Design Session
+              {hero.primaryCtaText}
             </a>
             <Link
               to="/explore-designs"
               className="inline-block px-8 py-3 bg-transparent border border-white/40 text-white text-[15px] font-semibold rounded-full hover:bg-white hover:text-primary hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 text-center w-full min-[500px]:w-auto"
             >
-              Explore Designs
+              {hero.secondaryCtaText}
             </Link>
           </motion.div>
         </motion.div>
@@ -338,9 +505,9 @@ const Home = () => {
             initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn}
             className="mb-16"
           >
-            <h4 className="text-[#C5A47E] text-xs font-bold tracking-[0.2em] uppercase mb-6">What we do</h4>
+            <h4 className="text-[#C5A47E] text-xs font-bold tracking-[0.2em] uppercase mb-6">{expertise.eyebrow}</h4>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-normal text-[#111] max-w-5xl leading-[1.1]">
-              Complete turnkey interior solutions<br className="hidden md:block" />from concept and design to final execution.
+              {expertise.headingLine1}<br className="hidden md:block" />{expertise.headingLine2}
             </h2>
           </motion.div>
 
@@ -349,24 +516,7 @@ const Home = () => {
             initial="hidden" whileInView="visible" viewport={{ once: true }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {[
-              {
-                title: 'Residential interiors',
-                desc: 'Warm, functional homes planned around your routines, storage, light, and finishes.'
-              },
-              {
-                title: 'Commercial spaces',
-                desc: 'Workplaces, studios, salons, and retail spaces shaped for flow and brand presence.'
-              },
-              {
-                title: 'Furniture and decor',
-                desc: 'Custom furniture, material palettes, soft furnishings, and styling details.'
-              },
-              {
-                title: 'Space planning',
-                desc: 'Layouts, zoning, 3D views, and detail-ready plans before work begins on site.'
-              }
-            ].map((service, i) => (
+            {expertiseItems.map((service, i) => (
               <motion.div key={i} variants={fadeIn} className="group bg-white border border-black/[0.06] shadow-sm p-6 rounded-2xl hover:border-accent/30 transition-all duration-300 h-full flex flex-col cursor-pointer">
                 <h3 className="text-lg font-heading font-semibold text-[#111] mb-3 group-hover:text-accent transition-colors">{service.title}</h3>
                 <p className="text-neutral-500 leading-relaxed text-sm flex-grow">{service.desc}</p>
@@ -383,20 +533,15 @@ const Home = () => {
         <div className="container mx-auto px-4 md:px-8">
           <div className="flex flex-col lg:flex-row gap-16 items-stretch">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="w-full lg:w-1/2 flex flex-col justify-between">
-              <h2 className="text-4xl md:text-5xl font-heading font-bold text-[#111] mb-8 leading-tight">Built for clients who value clarity and craft.</h2>
+              <h2 className="text-4xl md:text-5xl font-heading font-bold text-[#111] mb-8 leading-tight">{whyUs.heading}</h2>
               <div className="bg-white p-8 rounded-2xl shadow-sm border border-black/[0.06] mt-auto inline-block">
-                <h4 className="text-accent font-bold uppercase tracking-wider text-sm mb-2">Exclusive Offer</h4>
-                <p className="text-[#111] font-heading font-bold text-2xl">Only 10 slots left - Free 3D Design Consultation for the first 10 clients.</p>
+                <h4 className="text-accent font-bold uppercase tracking-wider text-sm mb-2">{whyUs.offerLabel}</h4>
+                <p className="text-[#111] font-heading font-bold text-2xl">{whyUs.offerText}</p>
               </div>
             </motion.div>
 
             <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="w-full lg:w-1/2 grid grid-cols-1 sm:grid-cols-2 gap-8">
-              {[
-                { title: 'Personalized Attention', desc: 'Direct collaboration with the founder for a tailored design process.' },
-                { title: 'Affordable Startup Pricing', desc: 'Transparent packages and lower overhead for premium interiors.' },
-                { title: 'Direct Communication', desc: 'Fast WhatsApp access for efficient decision-making.' },
-                { title: 'Flexible Design Options', desc: 'Choices ranging from concept-only to full execution support.' }
-              ].map((prop, i) => (
+              {whyUsProps.map((prop, i) => (
                 <motion.div key={i} variants={fadeIn}>
                   <div className="w-12 h-12 bg-accent/10 text-accent rounded-full flex items-center justify-center font-bold mb-4 shadow-sm">
                     {i + 1}
@@ -416,45 +561,32 @@ const Home = () => {
         <div className="container mx-auto px-4 md:px-8 relative z-10">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-heading font-normal text-[#111]">
-              Orniva Promises!
+              {promises.heading}
             </h2>
           </div>
 
           <div className="flex flex-col lg:flex-row gap-16 lg:gap-8 items-center">
             {/* Left: Accordions */}
             <div className="w-full lg:w-5/12 space-y-4">
-              {[
-                {
-                  title: 'On-Time Delivery',
-                  desc: 'We map out a strict milestone timeline before we begin. Your move-in date is locked, and we honor it with zero delays.',
-                  icon: <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                },
-                {
-                  title: '10+ Years Warranty',
-                  desc: 'We use premium marine-grade plywood and high-density boards, ensuring durability. All our core materials come with a decade-long warranty.',
-                  icon: <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>
-                },
-                {
-                  title: 'No Hidden Costs',
-                  desc: 'Our estimates are comprehensive and fully transparent. What you see on the final BOQ is exactly what you pay. No sudden surprises.',
-                  icon: <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
-                },
-                {
-                  title: 'Free 3D Design',
-                  desc: 'Visualize your entire space before a single hammer swings. Photorealistic renders are included in your package at no extra cost.',
-                  icon: <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                }
-              ].map((promise, i) => (
+              {promiseItems.map((promise, i) => {
+                const promiseIcons = [
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>,
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>,
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>,
+                ];
+                return (
                 <PromiseItem
                   key={i}
                   index={i}
                   title={promise.title}
                   desc={promise.desc}
-                  icon={promise.icon}
+                  icon={promiseIcons[i % promiseIcons.length]}
                   isOpen={openPromise === i}
                   onClick={() => setOpenPromise(openPromise === i ? -1 : i)}
                 />
-              ))}
+                );
+              })}
 
               <div className="pt-8">
                 <Link
@@ -462,7 +594,7 @@ const Home = () => {
                   onClick={() => window.scrollTo(0, 0)}
                   className="inline-flex items-center gap-2 px-8 py-4 bg-accent hover:bg-accent/90 text-primary text-sm font-bold rounded-full transition-all duration-300 shadow-lg shadow-accent/15 hover:scale-[1.02] group"
                 >
-                  Get a Free Quote
+                  {promises.ctaText}
                   <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
@@ -479,8 +611,8 @@ const Home = () => {
                 className="absolute z-20 w-[280px] h-[280px] sm:w-[350px] sm:h-[350px] lg:w-[400px] lg:h-[400px] rounded-full overflow-hidden border-[6px] border-white shadow-2xl"
               >
                 <img
-                  src="https://images.unsplash.com/photo-1600210491369-e753d80a41f3?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
-                  alt="Modern contemporary living room interior design by Orniva"
+                  src={promiseImages[0]?.src}
+                  alt={promiseImages[0]?.alt}
                   className="w-full h-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -498,8 +630,8 @@ const Home = () => {
                 className="absolute z-30 bottom-0 lg:bottom-[10%] left-0 lg:left-[5%] w-[180px] h-[180px] sm:w-[220px] sm:h-[220px] rounded-full overflow-hidden border-4 border-white shadow-xl"
               >
                 <img
-                  src="https://images.unsplash.com/photo-1600607686527-6fb886090705?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
-                  alt="Elegant pooja unit interior design with warm ambient lighting"
+                  src={promiseImages[1]?.src}
+                  alt={promiseImages[1]?.alt}
                   className="w-full h-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -517,8 +649,8 @@ const Home = () => {
                 className="absolute z-10 bottom-[-5%] right-[5%] lg:right-[15%] w-[160px] h-[160px] sm:w-[200px] sm:h-[200px] rounded-full overflow-hidden border-4 border-white shadow-xl"
               >
                 <img
-                  src="https://images.unsplash.com/photo-1540518614846-7eded433c457?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
-                  alt="Luxury bedroom interior design with premium materials by Orniva"
+                  src={promiseImages[2]?.src}
+                  alt={promiseImages[2]?.alt}
                   className="w-full h-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -537,8 +669,8 @@ const Home = () => {
       <section className="py-12 lg:py-20 bg-gradient-dark relative overflow-hidden">
         <div className="container mx-auto px-4 md:px-8">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="text-center mb-16 md:mb-20">
-            <h4 className="text-accent text-xs font-bold tracking-[0.2em] uppercase mb-4">How we work</h4>
-            <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-[#111]">A simple five-step journey <br className="hidden md:block" />to your new space.</h2>
+            <h4 className="text-accent text-xs font-bold tracking-[0.2em] uppercase mb-4">{processData.eyebrow}</h4>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-[#111]">{processData.headingLine1} <br className="hidden md:block" />{processData.headingLine2}</h2>
           </motion.div>
 
           {/* Process Timeline */}
@@ -592,7 +724,7 @@ const Home = () => {
                 viewport={{ once: true }}
                 className="grid grid-cols-5 gap-8 relative z-10"
               >
-                {STEPS.map((step, i) => {
+                {processSteps.map((step, i) => {
                   const Icon = step.icon;
                   const isOdd = i % 2 !== 0;
                   return (
@@ -642,9 +774,9 @@ const Home = () => {
               whileInView="visible"
               viewport={{ once: true }}
             >
-              {STEPS.map((step, i) => {
+              {processSteps.map((step, i) => {
                 const Icon = step.icon;
-                const isLast = i === STEPS.length - 1;
+                const isLast = i === processSteps.length - 1;
                 return (
                   <motion.div
                     key={i}
@@ -745,27 +877,29 @@ const Home = () => {
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="space-y-8">
                 <div className="space-y-4">
                   <span className="inline-block text-accent text-[11px] font-semibold tracking-[0.3em] uppercase border border-accent/20 px-4 py-1.5 rounded-full bg-accent/5">
-                    Client Experience
+                    {clientPortal.badge}
                   </span>
                   <h2 className="text-4xl md:text-5xl lg:text-[3.25rem] font-heading font-normal text-[#111] leading-tight">
-                    No Waiting.
+                    {clientPortal.heading}
                   </h2>
                   <p className="text-neutral-600 text-base md:text-lg font-light leading-relaxed max-w-lg">
-                    From first concept to final handover — every milestone of your project is tracked, documented, and accessible live. Zero chasing, zero guessing.
+                    {clientPortal.description}
                   </p>
                 </div>
 
                 {/* Feature list */}
                 <div className="space-y-5 pt-2">
-                  {[
-                    { icon: 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z', title: 'Live Milestone Tracking', desc: 'Follow every phase from electrical to cabinetry in real time.' },
-                    { icon: 'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z', title: 'Instant Design Access', desc: 'View floor plans, 3D renders, and material boards anytime.' },
-                    { icon: 'M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z', title: 'Direct Designer Access', desc: 'WhatsApp updates and weekly video walkthroughs — no middlemen.' },
-                  ].map((f, i) => (
+                  {portalFeatures.map((f, i) => {
+                    const featureIcons = [
+                      'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                      'M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z',
+                      'M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z',
+                    ];
+                    return (
                     <motion.div key={i} variants={fadeIn} className="flex items-start gap-4 group">
                       <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/20 transition-colors duration-300">
                         <svg className="w-5 h-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d={f.icon} />
+                          <path strokeLinecap="round" strokeLinejoin="round" d={featureIcons[i % featureIcons.length]} />
                         </svg>
                       </div>
                       <div>
@@ -773,17 +907,18 @@ const Home = () => {
                         <p className="text-neutral-600 text-xs leading-relaxed">{f.desc}</p>
                       </div>
                     </motion.div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <motion.a
                   variants={fadeIn}
-                  href="https://odscp.vercel.app/login"
+                  href={clientPortalUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2.5 px-7 py-4 bg-accent hover:bg-accent/90 text-primary text-sm font-bold rounded-full transition-all duration-300 hover:scale-[1.03] shadow-lg shadow-accent/20 group"
                 >
-                  View Your Progress Live
+                  {clientPortal.ctaText}
                   <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
                 </motion.a>
               </motion.div>
@@ -804,7 +939,7 @@ const Home = () => {
                       <div className="flex-1 space-y-3">
                         <div>
                           <p className="text-[10px] text-neutral-500 uppercase tracking-widest font-semibold">Current Project</p>
-                          <h3 className="text-white font-heading font-normal text-2xl mt-1 tracking-tight">Jubilee Hills Villa</h3>
+                          <h3 className="text-white font-heading font-normal text-2xl mt-1 tracking-tight">{clientPortal.currentProjectTitle}</h3>
                         </div>
                         <button className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#C5A47E]/10 border border-[#C5A47E]/20 hover:bg-[#C5A47E]/20 text-[#C5A47E] hover:text-white text-xs font-semibold rounded-xl transition-all duration-300">
                           View Project Details
@@ -815,8 +950,8 @@ const Home = () => {
                       {/* 3D Render Image with Rounded Corners */}
                       <div className="w-full sm:w-[220px] md:w-[240px] shrink-0 rounded-2xl overflow-hidden border border-white/[0.08] aspect-[16/10] bg-neutral-900 shadow-md">
                         <img
-                          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
-                          alt="Jubilee Hills Living Room Render"
+                          src={portalRenderUrl}
+                          alt={clientPortal.renderAlt}
                           className="w-full h-full object-cover opacity-90"
                         />
                       </div>
@@ -837,21 +972,21 @@ const Home = () => {
                         <div className="w-full bg-white/[0.05] rounded-full h-2 overflow-hidden">
                           <motion.div
                             initial={{ width: 0 }}
-                            whileInView={{ width: "80%" }}
+                            whileInView={{ width: `${clientPortal.progressPercent}%` }}
                             viewport={{ once: true }}
                             transition={{ duration: 1.2, ease: 'easeOut' }}
                             className="h-full rounded-full bg-accent"
                           />
                         </div>
                         <div className="flex justify-end text-xs text-neutral-400 font-semibold">
-                          <span>80%</span>
+                          <span>{clientPortal.progressPercent}%</span>
                         </div>
                       </div>
 
                       {/* Milestone Subtext */}
                       <div className="flex justify-between items-center text-xs border-t border-white/[0.05] pt-3">
-                        <span className="text-neutral-400">Milestone: Carpentry & Custom Fixtures</span>
-                        <span className="text-accent font-semibold">In Progress</span>
+                        <span className="text-neutral-400">{clientPortal.milestoneLabel}</span>
+                        <span className="text-accent font-semibold">{clientPortal.milestoneStatus}</span>
                       </div>
                     </div>
 
@@ -929,13 +1064,13 @@ const Home = () => {
             className="max-w-2xl mb-20"
           >
             <span className="inline-block text-accent text-[11px] font-semibold tracking-[0.3em] uppercase mb-5 border border-accent/20 px-4 py-1.5 rounded-full bg-accent/5">
-              Philosophy
+              {philosophy.badge}
             </span>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-heading font-normal text-[#111] leading-tight mb-5">
-              What we<br className="hidden sm:block" /> believe in.
+              {philosophy.headingLine1}<br className="hidden sm:block" /> {philosophy.headingLine2}
             </h2>
             <p className="text-neutral-500 text-base md:text-lg font-light leading-relaxed">
-              We believe spaces have a profound effect on our wellbeing, relationships, and routines. Every project is an opportunity to craft a sanctuary that feels both inspiring and deeply functional.
+              {philosophy.description}
             </p>
           </motion.div>
 
@@ -944,26 +1079,13 @@ const Home = () => {
             variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }}
             className="grid grid-cols-1 md:grid-cols-3 gap-6"
           >
-            {[
-              {
-                num: '01',
-                title: 'Craftsmanship',
-                desc: 'Quality, precision, and creativity are at the core of everything we build. We source exquisite materials and partner with highly skilled artisans to deliver details that endure.',
-                icon: 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z'
-              },
-              {
-                num: '02',
-                title: 'Collaboration',
-                desc: 'Turning concepts into meaningful spatial experiences requires listening and shared vision. We co-create with you, ensuring your stories and daily habits shape every corner.',
-                icon: 'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z'
-              },
-              {
-                num: '03',
-                title: 'Sustainability',
-                desc: 'Using materials and methods that inspire longevity and reduce the environmental footprint. We design with future relevance in mind, selecting products built to stand the test of time.',
-                icon: 'M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z'
-              }
-            ].map((item, i) => (
+            {philosophyItems.map((item, i) => {
+              const philosophyIcons = [
+                'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z',
+                'M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z',
+                'M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z',
+              ];
+              return (
               <motion.div
                 key={i}
                 variants={fadeIn}
@@ -978,7 +1100,7 @@ const Home = () => {
                 {/* Icon */}
                 <div className="w-12 h-12 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center mb-6 group-hover:bg-accent/15 transition-colors duration-300">
                   <svg className="w-6 h-6 text-accent" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                    <path strokeLinecap="round" strokeLinejoin="round" d={philosophyIcons[i % philosophyIcons.length]} />
                   </svg>
                 </div>
 
@@ -994,7 +1116,8 @@ const Home = () => {
                   {item.title[0]}
                 </div>
               </motion.div>
-            ))}
+              );
+            })}
           </motion.div>
 
         </div>
@@ -1014,7 +1137,7 @@ const Home = () => {
             <div className="absolute -bottom-[13px] -left-[9px] text-neutral-500 font-light text-xl select-none pointer-events-none">+</div>
             <div className="absolute -bottom-[13px] -right-[9px] text-neutral-500 font-light text-xl select-none pointer-events-none">+</div>
 
-            {collaborators.map((name, i) => (
+            {activeCollaborators.map((name, i) => (
               <div
                 key={i}
                 className="h-24 sm:h-28 border-r border-b border-white/[0.08] flex items-center justify-center relative group hover:bg-white/[0.02] transition-colors"
@@ -1041,9 +1164,9 @@ const Home = () => {
       <section id="contact-section" className="py-24 bg-[#111111] text-white">
         <div className="container mx-auto px-4 md:px-8 max-w-4xl text-center">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn}>
-            <h4 className="text-accent text-xs font-bold tracking-[0.2em] uppercase mb-4">Start a Project</h4>
-            <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-white">Ready to transform your space?</h2>
-            <p className="text-neutral-400 text-lg mb-12">Tell us what you are dreaming of. We will reply within 24 hours with next steps and a rough estimate.</p>
+            <h4 className="text-accent text-xs font-bold tracking-[0.2em] uppercase mb-4">{contactSection.eyebrow}</h4>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold mb-6 text-white">{contactSection.heading}</h2>
+            <p className="text-neutral-400 text-lg mb-12">{contactSection.description}</p>
 
             {isSubmitted ? (
               <div className="max-w-2xl mx-auto mb-8 p-6 bg-accent/10 border border-accent/20 rounded-xl text-center">
@@ -1088,11 +1211,7 @@ const Home = () => {
                         exit={{ opacity: 0, y: -10 }}
                         className="absolute z-50 w-full mt-2 bg-[#18181b] border border-white/10 rounded-xl overflow-hidden shadow-2xl"
                       >
-                        {[
-                          { value: 'residential', label: 'Residential Interior' },
-                          { value: 'commercial', label: 'Commercial Space' },
-                          { value: 'renovation', label: 'Renovation' }
-                        ].map((option) => (
+                        {projectTypes.map((option) => (
                           <div
                             key={option.value}
                             onClick={() => {
@@ -1139,13 +1258,13 @@ const Home = () => {
         <div className="container mx-auto px-4 md:px-8 max-w-3xl relative z-10">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn} className="text-center mb-14">
             <span className="inline-block text-accent text-[11px] font-semibold tracking-[0.3em] uppercase mb-4 border border-accent/20 px-4 py-1.5 rounded-full bg-accent/5">
-              FAQ
+              {faq.badge}
             </span>
             <h2 className="text-3xl md:text-5xl font-heading font-normal text-[#111] mt-4 mb-4 leading-tight">
-              Answers before<br className="hidden sm:block" /> we begin.
+              {faq.headingLine1}<br className="hidden sm:block" /> {faq.headingLine2}
             </h2>
             <p className="text-neutral-600 text-sm md:text-base font-light max-w-lg mx-auto">
-              Everything you need to know about working with Orniva.
+              {faq.description}
             </p>
           </motion.div>
 
@@ -1154,15 +1273,7 @@ const Home = () => {
             variants={{ hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.08 } } }}
             className="space-y-3"
           >
-            {[
-              { q: "What types of projects does Orniva take on?", a: "We work across high-end residential interiors — apartments, villas, penthouses, and duplexes — as well as curated commercial spaces like boutique offices, salons, and retail environments. Every project, regardless of size, receives the same founder-led attention and craft-first approach." },
-              { q: "Can you redesign just one room or a specific area?", a: "Absolutely. We offer focused single-room packages for spaces like master bedrooms, living rooms, or kitchens, as well as full-home transformations. Our process adapts to your scope — you only pay for what you actually need." },
-              { q: "How long does a typical interior project take?", a: "Timelines vary with scope. A single room concept and 3D design typically takes 2–3 weeks. A full home execution — from concept to handover — generally spans 3 to 5 months, depending on custom material sourcing and site conditions. We provide a clear milestone schedule before work begins." },
-              { q: "Will I see the design before anything is built or purchased?", a: "Yes, always. Concept development, mood boards, and photorealistic 3D views are delivered and approved by you before a single rupee is spent on execution. We believe you should be completely confident in the vision before committing to it." },
-              { q: "How does Orniva handle material and vendor sourcing?", a: "We manage the entire supply chain — from sourcing premium finishes, marble slabs, veneers, and lighting to coordinating with trusted local contractors and craftsmen. You don't deal with vendors. We do. This keeps quality consistent and timelines tight." },
-              { q: "What does the pricing structure look like?", a: "We offer transparent, package-based pricing rather than vague per-sqft estimates. Packages cover design-only, design + material guidance, and full turnkey execution. Exact costs are shared after the initial consultation once we understand your space and scope clearly." },
-              { q: "How do I get started with Orniva?", a: "Simply fill out the inquiry form below or reach out via WhatsApp. We'll schedule a free 30-minute consultation to understand your space, lifestyle, and vision — with zero obligation to proceed." },
-            ].map((item, i) => (
+            {faqItems.map((item, i) => (
               <motion.div key={i} variants={fadeIn}>
                 <FAQItem question={item.q} answer={item.a} index={i} />
               </motion.div>
@@ -1174,14 +1285,14 @@ const Home = () => {
             initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeIn}
             className="mt-14 text-center border-t border-black/[0.06] pt-10"
           >
-            <p className="text-neutral-600 text-sm mb-5">Still have questions? We're happy to help.</p>
+            <p className="text-neutral-600 text-sm mb-5">{faq.ctaPrompt}</p>
             <a
-              href="https://cal.com/orniva-design-studio/30min"
+              href={calBookingUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent hover:bg-accent/90 text-primary text-sm font-semibold rounded-full transition-all duration-300 hover:scale-[1.03] shadow-lg shadow-accent/15 group"
             >
-              Book a Free Consultation
+              {faq.ctaText}
               <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
             </a>
           </motion.div>
@@ -1192,16 +1303,16 @@ const Home = () => {
       <section className="relative flex w-full flex-col items-center justify-center overflow-hidden min-h-[50vh] bg-primary py-24 z-10">
         <WebGLShader />
         <div className="relative w-full mx-auto max-w-3xl z-20 text-center px-6">
-          <h1 className="mb-3 text-white text-center text-7xl font-extrabold tracking-tighter md:text-[clamp(2rem,8vw,7rem)]">Design is Everything</h1>
-          <p className="text-white/60 px-6 text-center text-xs md:text-sm lg:text-lg font-light max-w-2xl mx-auto mb-8">Unleashing creativity through bold visuals, seamless execution, and limitless possibilities.</p>
+          <h1 className="mb-3 text-white text-center text-7xl font-extrabold tracking-tighter md:text-[clamp(2rem,8vw,7rem)]">{shaderSection.heading}</h1>
+          <p className="text-white/60 px-6 text-center text-xs md:text-sm lg:text-lg font-light max-w-2xl mx-auto mb-8">{shaderSection.description}</p>
           <div className="flex justify-center">
             <a
-              href="https://cal.com/orniva-design-studio/30min"
+              href={calBookingUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-block"
             >
-              <LiquidButton className="text-white border rounded-full font-semibold" size="xl">Contact Us</LiquidButton>
+              <LiquidButton className="text-white border rounded-full font-semibold" size="xl">{shaderSection.ctaText}</LiquidButton>
             </a>
           </div>
         </div>

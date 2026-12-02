@@ -2,6 +2,38 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calculator, ArrowRight, Check } from 'lucide-react';
 import manasAvatar from '../assets/manas_avatar.png';
+import { useSanityData } from '../hooks/useSanityData';
+import { CALCULATOR_PAGE_QUERY, SITE_SETTINGS_QUERY } from '../lib/queries';
+import { SITE_SETTINGS_FALLBACK } from '../lib/fallbacks';
+import { resolveImageUrl } from '../lib/sanity';
+
+const FALLBACK_CALCULATOR = {
+  heroHeadingLine1: 'Interior design',
+  heroHeadingLine2: 'budget calculator',
+  heroSubtitle: 'Get customized quotation for your interior design',
+  heroCtaText: 'Calculate now',
+  heroImageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80',
+  formHeading: 'Cost Estimator',
+  formSubtitle: 'Provide details about your space to get an instant budget estimate.',
+  pricingRates: {
+    Residential: { essential: 1200, premium: 1800, luxury: 2500 },
+    Commercial: { essential: 1500, premium: 2200, luxury: 3000 },
+    Office: { essential: 1000, premium: 1600, luxury: 2200 },
+    Hospitality: { essential: 2000, premium: 3000, luxury: 4500 },
+  },
+  includedItems: [
+    'Detailed 2D & 3D planning',
+    'Material selection guidance',
+    'Project management',
+    'Quality assurance checks',
+    'Post-handover support',
+  ],
+  testimonial: {
+    quote: '"The calculator gave us a very realistic idea of what to expect, making our planning phase so much easier."',
+    authorName: 'Manas',
+    authorRole: 'Residential Client',
+  },
+};
 
 const CostCalculator = () => {
   const [step, setStep] = useState(0); // 0 = Hero, 1 = Form
@@ -12,32 +44,15 @@ const CostCalculator = () => {
   });
   const [isCalculated, setIsCalculated] = useState(false);
   const [estimatedCost, setEstimatedCost] = useState({ min: 0, max: 0 });
+  const data = useSanityData(CALCULATOR_PAGE_QUERY, FALLBACK_CALCULATOR);
+  const siteSettings = useSanityData(SITE_SETTINGS_QUERY, SITE_SETTINGS_FALLBACK);
 
-  // ==========================================
-  // CHANGE PRICING HERE (Rate per Sq Ft)
-  // ==========================================
-  const PRICING_RATES = {
-    Residential: {
-      essential: 1200,
-      premium: 1800,
-      luxury: 2500
-    },
-    Commercial: {
-      essential: 1500,
-      premium: 2200,
-      luxury: 3000
-    },
-    Office: {
-      essential: 1000,
-      premium: 1600,
-      luxury: 2200
-    },
-    Hospitality: {
-      essential: 2000,
-      premium: 3000,
-      luxury: 4500
-    }
-  };
+  const PRICING_RATES = data?.pricingRates || FALLBACK_CALCULATOR.pricingRates;
+  const heroImgSrc = resolveImageUrl(data?.heroImage, data?.heroImageUrl || FALLBACK_CALCULATOR.heroImageUrl);
+  const includedItems = data?.includedItems?.length ? data.includedItems : FALLBACK_CALCULATOR.includedItems;
+  const testimonial = { ...FALLBACK_CALCULATOR.testimonial, ...(data?.testimonial || {}) };
+  const avatarSrc = resolveImageUrl(testimonial.avatarImage, manasAvatar);
+  const calBookingUrl = siteSettings?.calBookingUrl || SITE_SETTINGS_FALLBACK.calBookingUrl;
 
   const handleStart = () => {
     setStep(1);
@@ -82,10 +97,10 @@ const CostCalculator = () => {
             className="w-full lg:w-1/2 space-y-8"
           >
             <h1 className="text-5xl md:text-6xl lg:text-[5rem] font-heading font-bold text-primary leading-[1.1] tracking-tight">
-              Interior design<br />budget calculator
+              {data?.heroHeadingLine1 || FALLBACK_CALCULATOR.heroHeadingLine1}<br />{data?.heroHeadingLine2 || FALLBACK_CALCULATOR.heroHeadingLine2}
             </h1>
             <p className="text-xl md:text-2xl text-neutral-800 max-w-lg font-light">
-              Get customized quotation for your interior design
+              {data?.heroSubtitle || FALLBACK_CALCULATOR.heroSubtitle}
             </p>
             <div className="pt-4">
               <button
@@ -93,7 +108,7 @@ const CostCalculator = () => {
                 className="relative overflow-hidden px-8 py-3.5 bg-transparent border-2 border-primary text-primary rounded-full text-lg font-medium transition-all duration-500 hover:shadow-[0_0_25px_rgba(17,17,17,0.15)] hover:scale-[1.02] w-full sm:w-auto flex items-center justify-center gap-2 group"
               >
                 <span className="relative z-10 flex items-center gap-2">
-                  Calculate now
+                  {data?.heroCtaText || FALLBACK_CALCULATOR.heroCtaText}
                   <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                 </span>
                 <span className="absolute inset-0 bg-primary opacity-0 group-hover:opacity-10 transition-opacity duration-300"></span>
@@ -110,7 +125,7 @@ const CostCalculator = () => {
             {/* Background Room Image */}
             <div className="absolute inset-0 md:right-10 rounded-[2rem] overflow-hidden shadow-2xl bg-neutral-200">
               <img
-                src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+                src={heroImgSrc}
                 alt="Beautiful living room"
                 className="w-full h-full object-cover transform scale-100 group-hover:scale-[1.04] transition-transform duration-[1200ms] ease-[cubic-bezier(0.25,1,0.5,1)]"
               />
@@ -164,9 +179,9 @@ const CostCalculator = () => {
           className="text-center mb-8"
         >
           <h1 className="text-4xl md:text-5xl font-heading font-bold text-primary mb-4">
-            Cost Estimator
+            {data?.formHeading || FALLBACK_CALCULATOR.formHeading}
           </h1>
-          <p className="text-neutral-500">Provide details about your space to get an instant budget estimate.</p>
+          <p className="text-neutral-500">{data?.formSubtitle || FALLBACK_CALCULATOR.formSubtitle}</p>
         </motion.div>
 
         <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
@@ -267,7 +282,7 @@ const CostCalculator = () => {
                       Recalculate
                     </button>
                     <a 
-                      href="https://cal.com/orniva-design-studio/30min" 
+                      href={calBookingUrl} 
                       target="_blank" 
                       rel="noreferrer" 
                       className="relative overflow-hidden flex-1 py-3.5 bg-accent text-white rounded-xl font-medium transition-all duration-500 hover:shadow-[0_0_25px_rgba(197,164,126,0.45)] hover:scale-[1.02] text-center block leading-tight group/btn"
@@ -287,13 +302,7 @@ const CostCalculator = () => {
               <div className="relative z-10">
                 <h3 className="text-xl font-heading font-semibold mb-4 text-white">What's included?</h3>
                 <ul className="space-y-3">
-                  {[
-                    'Detailed 2D & 3D planning',
-                    'Material selection guidance',
-                    'Project management',
-                    'Quality assurance checks',
-                    'Post-handover support'
-                  ].map((item, i) => (
+                  {includedItems.map((item, i) => (
                     <li key={i} className="flex items-start gap-3 text-neutral-300">
                       <Check size={18} className="text-accent shrink-0 mt-0.5" />
                       <span className="text-sm leading-relaxed">{item}</span>
@@ -304,17 +313,17 @@ const CostCalculator = () => {
 
               <div className="relative z-10 mt-8 pt-6 border-t border-white/10">
                 <p className="text-xs text-neutral-400 italic">
-                  "The calculator gave us a very realistic idea of what to expect, making our planning phase so much easier."
+                  {testimonial.quote}
                 </p>
                 <div className="mt-3 flex items-center gap-3">
                   <img
-                    src={manasAvatar}
-                    alt="Manas"
+                    src={avatarSrc}
+                    alt={testimonial.authorName}
                     className="w-8 h-8 rounded-full object-cover border border-white/10"
                   />
                   <div>
-                    <p className="text-xs font-medium text-white">Manas</p>
-                    <p className="text-[10px] text-neutral-400">Residential Client</p>
+                    <p className="text-xs font-medium text-white">{testimonial.authorName}</p>
+                    <p className="text-[10px] text-neutral-400">{testimonial.authorRole}</p>
                   </div>
                 </div>
               </div>

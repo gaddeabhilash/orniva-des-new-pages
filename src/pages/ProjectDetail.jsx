@@ -3,6 +3,9 @@ import { Helmet } from 'react-helmet-async';
 import { useParams, Link } from 'react-router-dom';
 import { motion, useMotionValue, useSpring, useTransform, useMotionTemplate, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useSanityData } from '../hooks/useSanityData';
+import { PROJECT_DETAIL_QUERY } from '../lib/queries';
+import { resolveImageUrl } from '../lib/sanity';
 
 const TiltCard = ({ children, className, onClick }) => {
   const x = useMotionValue(0);
@@ -63,123 +66,22 @@ const TiltCard = ({ children, className, onClick }) => {
 const ProjectDetail = () => {
   const { id } = useParams();
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const rawProject = useSanityData(PROJECT_DETAIL_QUERY, null, { id });
 
-  // Data updated from portfolio
-  const projectsData = {
-    "1": {
-      title: 'Mr. Abhi - Vidyanagar',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Vidyanagar, Hyderabad',
-      area: '3,200 sq ft',
-      duration: '3.5 Months',
-      heroImg: 'https://res.cloudinary.com/dbmvjtbqk/image/upload/v1779111279/imresizer-2_rwnmyw.jpg',
-      desc: 'A premium, custom-designed residential space tailored to the lifestyle of Mr. Abhi and his family. The project features elegant wall paneling, modular kitchen integration, and a sophisticated study unit. The design showcases our comprehensive end-to-end turnkey services, managing the timeline, vendor selection, and meticulous design execution smoothly.',
-      gallery: [
-        'https://res.cloudinary.com/dbmvjtbqk/image/upload/v1779111279/imresizer-2_rwnmyw.jpg',
-        '/assets/projects/abhi/foyer.png',
-        '/assets/projects/abhi/dining.png',
-        '/assets/projects/abhi/kitchen.png',
-        '/assets/projects/abhi/bedroom.png',
-        '/assets/projects/abhi/bedroom_2.png',
-        '/assets/projects/abhi/wardrobe.png',
-        '/assets/projects/abhi/wardrobe_2.png',
-        '/assets/projects/abhi/plan.png'
-      ]
-    },
-    "4": {
-      title: 'Premium Modular Kitchen',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '300 sq ft',
-      duration: '1 Month',
-      heroImg: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'This modular kitchen is designed with a soothing combination of sage green and creamy white, reflecting elegance, freshness, and functionality. The cabinetry is crafted using HDHMR for durability and longevity, paired with glossy acrylic shutters for a sleek, modern appearance. Wicker baskets add a natural touch while enhancing ventilation for dry storage.',
-      gallery: [
-        'https://images.unsplash.com/photo-1556911220-bff31c812dba?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1556910103-1c02745aae4d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1556911073-a517e052029d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    },
-    "5": {
-      title: 'Master Bedroom Suite',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '400 sq ft',
-      duration: '2 Months',
-      heroImg: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'The detailing of the master bedroom focuses on a luxurious yet balanced composition of the bed and its background wall. The bed background features layered panel detailing, combining wooden textures, fabric padding, and profile lighting for a sophisticated ambiance. Wall grooves and laminate patterns are illustrated with precision to enhance visual depth.',
-      gallery: [
-        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    },
-    "6": {
-      title: 'Children\'s Bedroom Design',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '350 sq ft',
-      duration: '2 Months',
-      heroImg: 'https://images.unsplash.com/photo-1505693314120-0d443867891c?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'A lively, imaginative, and functional space tailored to a child’s needs and comfort. The layout is designed to ensure safe circulation, playful aesthetics, and efficient use of space. The color palette features cheerful hues and contrasting tones that stimulate creativity and positivity.',
-      gallery: [
-        'https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1505693314120-0d443867891c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    },
-    "7": {
-      title: 'Ergonomic Study Unit',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '150 sq ft',
-      duration: '1 Month',
-      heroImg: 'https://images.unsplash.com/photo-1512290923902-8a9f81dc2069?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'The detailing of the study unit highlights a perfect balance between functionality, comfort, and aesthetic design. The design focuses on creating a productive workspace with ample storage and display options. Shelves, drawers, and cabinets are arranged ergonomically.',
-      gallery: [
-        'https://images.unsplash.com/photo-1512290923902-8a9f81dc2069?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1544413647-14fb81c2be52?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    },
-    "8": {
-      title: 'Pooja Unit Detailing',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '100 sq ft',
-      duration: '1 Month',
-      heroImg: 'https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'A timeless design that brings spirituality into everyday living. The 2D detailing of the pooja unit showcases multiple design variations, each reflecting a balance between tradition and modern aesthetics. Each design emphasizes symmetry, simplicity, and the spiritual essence.',
-      gallery: [
-        'https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    },
-    "10": {
-      title: 'Luxury Living Area',
-      cat: 'Residential',
-      client: 'Private Client',
-      location: 'Hyderabad',
-      area: '800 sq ft',
-      duration: '1 Months',
-      heroImg: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
-      desc: 'A luxurious living space designed to reflect sophistication and comfort. Every element blends elegance with functionality. Rich textures and refined finishes enhance visual warmth. A seamless balance of space, light, and texture.',
-      gallery: [
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-        'https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'
-      ]
-    }
-  };
-
-  const project = projectsData[id] || projectsData["1"];
+  const project = rawProject
+    ? {
+        ...rawProject,
+        heroImg: resolveImageUrl(rawProject.heroImg),
+        gallery: Array.isArray(rawProject.gallery)
+          ? rawProject.gallery.map((item) => resolveImageUrl(item)).filter(Boolean)
+          : [],
+      }
+    : {
+        title: '',
+        cat: '',
+        heroImg: '',
+        gallery: [],
+      };
 
   // Handle keyboard navigation for Lightbox
   useEffect(() => {
@@ -202,17 +104,19 @@ const ProjectDetail = () => {
   return (
     <div className="bg-[#050505] text-white">
       <Helmet>
-        <title>{project.title} | Orniva Design Studio</title>
-        <meta name="description" content={project.desc.substring(0, 160)} />
+        <title>{project.title ? `${project.title} | Orniva Design Studio` : 'Project | Orniva Design Studio'}</title>
+        <meta name="description" content={`${project.title || 'Project'}${project.cat ? ` — ${project.cat}` : ''} interior design project by Orniva Design Studio.`} />
       </Helmet>
 
       {/* Hero Image */}
       <section className="relative h-[60vh] min-h-[500px] w-full overflow-hidden">
-        <img
-          src={project.heroImg}
-          alt={project.title}
-          className="w-full h-full object-cover blur-[5px] scale-120 opacity-60"
-        />
+        {project.heroImg && (
+          <img
+            src={project.heroImg}
+            alt={project.title}
+            className="w-full h-full object-cover blur-[5px] scale-120 opacity-60"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent"></div>
         <div className="absolute bottom-0 left-0 w-full p-8 md:p-16 z-10">
           <div className="container mx-auto">
@@ -232,38 +136,8 @@ const ProjectDetail = () => {
         <div className="w-full px-4 md:px-8">
           <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
 
-            {/* Left: Info */}
-            <div className="w-full lg:w-1/4 space-y-6">
-              <div className="bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl sticky top-24">
-                <h3 className="text-lg font-heading font-bold text-white mb-4 border-b border-white/10 pb-3">Project Details</h3>
-                <ul className="space-y-3">
-                  <li>
-                    <span className="block text-[10px] text-neutral-400 uppercase tracking-widest mb-1">Client</span>
-                    <span className="text-white text-sm font-medium">{project.client}</span>
-                  </li>
-                  <li>
-                    <span className="block text-[10px] text-neutral-400 uppercase tracking-widest mb-1">Location</span>
-                    <span className="text-white text-sm font-medium">{project.location}</span>
-                  </li>
-                  <li>
-                    <span className="block text-[10px] text-neutral-400 uppercase tracking-widest mb-1">Area</span>
-                    <span className="text-white text-sm font-medium">{project.area}</span>
-                  </li>
-                  <li>
-                    <span className="block text-[10px] text-neutral-400 uppercase tracking-widest mb-1">Duration</span>
-                    <span className="text-white text-sm font-medium">{project.duration}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            {/* Right: Description & Futuristic Bento Gallery */}
-            <div className="w-full lg:w-3/4">
-              <h2 className="text-2xl font-heading font-bold text-white mb-4">The Concept</h2>
-              <p className="text-neutral-400 leading-relaxed text-base mb-10 max-w-4xl">
-                {project.desc}
-              </p>
-
+            {/* Futuristic Bento Gallery */}
+            <div className="w-full">
               <h2 className="text-xl font-heading font-bold text-white mb-6 flex items-center gap-4">
                 Gallery Showcase
                 <div className="flex-1 h-[1px] bg-white/10"></div>
